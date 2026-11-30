@@ -35,12 +35,16 @@ export function buildRemoteCommand(command: string, args?: string[]): string {
  * command line back, and that echo contains the printf format (`%d`), never the rendered
  * `<nonce>_<status>` text, so only the actual output can match.
  */
-export function createCompletionMarker(nonce = randomBytes(8).toString('hex')): {
+export function createCompletionMarker(
+  nonce = randomBytes(8).toString('hex')
+): {
+  nonce: string;
   suffix: string;
   parse: (output: string) => number | undefined;
 } {
   const pattern = new RegExp(`__MCP_DONE_${nonce}_(\\d+)__`);
   return {
+    nonce,
     suffix: `; printf '\\n__MCP_DONE_%s_%d__\\n' ${nonce} "$?"`,
     parse: (output: string) => {
       const match = pattern.exec(output);
@@ -52,7 +56,6 @@ export function createCompletionMarker(nonce = randomBytes(8).toString('hex')): 
 // CSI (ESC [ ... final), OSC (ESC ] ... BEL or ESC \), and other two-byte escapes.
 const ESCAPE_SEQUENCES =
   /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[@-Z\\-_]/g;
-const COMPLETION_MARKER = /__MCP_DONE_[0-9a-f]+_\d+__/;
 
 /**
  * Reduces a one-shot command's interactive-shell transcript to what the command printed.
@@ -62,13 +65,19 @@ const COMPLETION_MARKER = /__MCP_DONE_[0-9a-f]+_\d+__/;
  * command line (it ends with the marker's `"$?"`) and the rendered completion marker.
  * Without a marker (for example after a timeout) only the escape sequences are removed.
  */
-export function extractOneShotOutput(raw: string): string {
+export function extractOneShotOutput(raw: string, nonce?: string): string {
   // A lone \r is the terminal moving the cursor, not output; drop it rather than make a line.
-  const text = raw.replace(ESCAPE_SEQUENCES, '').replace(/\r\n/g, '\n').replace(/\r/g, '');
-  const marker = COMPLETION_MARKER.exec(text);
+  const text = raw
+    .replace(ESCAPE_SEQUENCES, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '');
+  if (!nonce || !/^[0-9a-f]{16}$/.test(nonce)) return text;
+  const marker = new RegExp(`^__MCP_DONE_${nonce}_\\d+__$`, 'm').exec(text);
   if (!marker) return text;
   const beforeMarker = text.slice(0, marker.index);
-  const echoEnd = beforeMarker.lastIndexOf('"$?"');
+  const echoEnd = beforeMarker.lastIndexOf(
+    createCompletionMarker(nonce).suffix
+  );
   const start = echoEnd < 0 ? 0 : beforeMarker.indexOf('\n', echoEnd) + 1;
   return beforeMarker.slice(start).replace(/\n$/, '');
 }
@@ -296,15 +305,24 @@ export class SSHProtocol extends BaseProtocol {
         const marker = createCompletionMarker();
         let received = '';
         const onData = (data: string) => {
-          received = (received + data).slice(-4096);
-          const exitCode = marker.parse(received);
+          const chunk = received + data;
+          const exitCode = marker.parse(chunk);
+          received = chunk.slice(-64);
           if (exitCode !== undefined) {
             adapter.off('data', onData);
-            this.markSessionComplete(sessionId, exitCode);
+            this.markSessionComplete(sessionId, exitCode, marker.nonce);
           }
         };
         adapter.on('data', onData);
-        await adapter.sendCommand(`${fullCommand}${marker.suffix}`);
+        try {
+          // Keep a trailing comment, shell terminator, or exit inside the child shell.
+          await adapter.sendCommand(
+            `(eval ${quoteShellArgument(fullCommand)})${marker.suffix}`
+          );
+        } catch (error) {
+          adapter.off('data', onData);
+          throw error;
+        }
       } else {
         await adapter.sendCommand(fullCommand);
       }

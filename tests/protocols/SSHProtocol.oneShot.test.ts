@@ -7,7 +7,9 @@
  * - the session was marked complete one second after the command was sent, with exit code 0,
  *   so failures read as success and anything slower than a second returned before it ran.
  */
+import { EventEmitter } from 'node:events';
 import {
+  SSHProtocol,
   buildRemoteCommand,
   createCompletionMarker,
   extractOneShotOutput,
@@ -44,7 +46,9 @@ describe('createCompletionMarker', () => {
 
   it('reads the exit status from the rendered marker, including non-zero codes', () => {
     expect(marker.parse('out\r\n__MCP_DONE_0123456789abcdef_0__\r\n')).toBe(0);
-    expect(marker.parse('err\r\n__MCP_DONE_0123456789abcdef_127__\r\n')).toBe(127);
+    expect(marker.parse('err\r\n__MCP_DONE_0123456789abcdef_127__\r\n')).toBe(
+      127
+    );
   });
 
   it('ignores markers that belong to another command', () => {
@@ -52,7 +56,9 @@ describe('createCompletionMarker', () => {
   });
 
   it('gives each command its own nonce by default', () => {
-    expect(createCompletionMarker().suffix).not.toBe(createCompletionMarker().suffix);
+    expect(createCompletionMarker().suffix).not.toBe(
+      createCompletionMarker().suffix
+    );
   });
 });
 
@@ -73,15 +79,56 @@ describe('extractOneShotOutput', () => {
     `${ESC}]3008;end=def;exit=success${ESC}\\ubuntu@host:~$ `;
 
   it('keeps only what the command printed', () => {
-    expect(extractOneShotOutput(transcript)).toBe('a.txt\nb.txt');
+    expect(extractOneShotOutput(transcript, marker.nonce)).toBe('a.txt\nb.txt');
   });
 
   it('returns empty output for a silent command', () => {
-    expect(extractOneShotOutput(`${typed}\r\n__MCP_DONE_00ff00ff00ff00ff_7__\r\n`)).toBe('');
+    expect(
+      extractOneShotOutput(
+        `${typed}\r\n__MCP_DONE_00ff00ff00ff00ff_7__\r\n`,
+        marker.nonce
+      )
+    ).toBe('');
+  });
+
+  it('preserves command output that resembles an echo or a different completion marker', () => {
+    const output = 'first\n"$?"\n__MCP_DONE_1111111111111111_3__\nlast';
+    const raw = `${typed}\n${output}\n__MCP_DONE_${marker.nonce}_0__\n`;
+    expect(extractOneShotOutput(raw, marker.nonce)).toBe(output);
+    expect(extractOneShotOutput(raw)).toBe(raw);
   });
 
   it('only strips escape sequences when no marker arrived', () => {
-    expect(extractOneShotOutput(`partial ${ESC}[01;32mgreen${ESC}[00m\r\n`)).toBe('partial green\n');
+    expect(
+      extractOneShotOutput(`partial ${ESC}[01;32mgreen${ESC}[00m\r\n`)
+    ).toBe('partial green\n');
   });
 });
 
+describe('one-shot completion events', () => {
+  it('reports the status from a split marker even when a large prompt follows it', async () => {
+    const protocol = new SSHProtocol();
+    const adapter = Object.assign(new EventEmitter(), {
+      isActive: () => true,
+      sendCommand: async (line: string) => {
+        const nonce = line.match(/ ([0-9a-f]{16}) "\$\?"$/)?.[1];
+        expect(nonce).toBeDefined();
+        expect(line).toContain("(eval 'false; # a comment')");
+        adapter.emit('data', 'command output\n__MCP_DO');
+        adapter.emit('data', `NE_${nonce}_1__\n${'x'.repeat(8192)}`);
+      },
+    });
+    const id = 'fixture';
+    protocol['sessionAdapters'].set(id, adapter as never);
+    protocol['sessionStates'].set(id, { isOneShot: true } as never);
+    const complete = jest.fn();
+    protocol.on('session-complete', complete);
+    await protocol.executeCommand(id, 'false; # a comment');
+    expect(complete).toHaveBeenCalledWith({
+      sessionId: id,
+      exitCode: 1,
+      sshCompletionNonce: expect.stringMatching(/^[0-9a-f]{16}$/),
+    });
+    expect(adapter.listenerCount('data')).toBe(0);
+  });
+});
