@@ -1,3 +1,10 @@
+import {
+  HostKeyPolicy,
+  DEFAULT_HOST_KEY_POLICY,
+  openSshStrictHostKeyChecking,
+  openSshKnownHostsFile,
+  verifyHostKey,
+} from './KnownHosts.js';
 import { spawn, ChildProcess, SpawnOptions } from 'child_process';
 import { EventEmitter } from 'events';
 import { platform } from 'os';
@@ -6,13 +13,6 @@ import { readFileSync } from 'fs';
 import { RetryManager } from './RetryManager.js';
 import { ErrorRecovery, ErrorContext } from './ErrorRecovery.js';
 import { Logger } from '../utils/logger.js';
-import {
-  HostKeyPolicy,
-  DEFAULT_HOST_KEY_POLICY,
-  openSshStrictHostKeyChecking,
-  openSshKnownHostsFile,
-  verifyHostKey,
-} from './KnownHosts.js';
 import {
   appendBoundedStderr,
   describeSshFailure,
