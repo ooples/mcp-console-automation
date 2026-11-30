@@ -452,11 +452,15 @@ export class ConsoleAutomationServer {
                 strictHostKeyChecking: {
                   description:
                     "Host key policy: 'accept-new' (default) trusts and records an unknown host and refuses a changed key; true requires the key to be in known_hosts already; false accepts any key (allows interception).",
-                  anyOf: [{ type: 'boolean' }, { type: 'string', enum: ['accept-new'] }],
+                  anyOf: [
+                    { type: 'boolean' },
+                    { type: 'string', enum: ['accept-new'] },
+                  ],
                 },
                 knownHostsFile: {
                   type: 'string',
-                  description: 'known_hosts file to use (default ~/.ssh/known_hosts)',
+                  description:
+                    'known_hosts file to use (default ~/.ssh/known_hosts)',
                 },
                 privateKeyEnvVar: {
                   type: 'string',
@@ -800,11 +804,15 @@ export class ConsoleAutomationServer {
                 strictHostKeyChecking: {
                   description:
                     "Host key policy: 'accept-new' (default) trusts and records an unknown host and refuses a changed key; true requires the key to be in known_hosts already; false accepts any key (allows interception).",
-                  anyOf: [{ type: 'boolean' }, { type: 'string', enum: ['accept-new'] }],
+                  anyOf: [
+                    { type: 'boolean' },
+                    { type: 'string', enum: ['accept-new'] },
+                  ],
                 },
                 knownHostsFile: {
                   type: 'string',
-                  description: 'known_hosts file to use (default ~/.ssh/known_hosts)',
+                  description:
+                    'known_hosts file to use (default ~/.ssh/known_hosts)',
                 },
                 passphrase: {
                   type: 'string',
@@ -1014,11 +1022,15 @@ export class ConsoleAutomationServer {
                 strictHostKeyChecking: {
                   description:
                     "Host key policy: 'accept-new' (default) trusts and records an unknown host and refuses a changed key; true requires the key to be in known_hosts already; false accepts any key (allows interception).",
-                  anyOf: [{ type: 'boolean' }, { type: 'string', enum: ['accept-new'] }],
+                  anyOf: [
+                    { type: 'boolean' },
+                    { type: 'string', enum: ['accept-new'] },
+                  ],
                 },
                 knownHostsFile: {
                   type: 'string',
-                  description: 'known_hosts file to use (default ~/.ssh/known_hosts)',
+                  description:
+                    'known_hosts file to use (default ~/.ssh/known_hosts)',
                 },
                 privateKeyEnvVar: {
                   type: 'string',

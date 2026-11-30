@@ -6,8 +6,18 @@ import { readFileSync } from 'fs';
 import { RetryManager } from './RetryManager.js';
 import { ErrorRecovery, ErrorContext } from './ErrorRecovery.js';
 import { Logger } from '../utils/logger.js';
-import { HostKeyPolicy, DEFAULT_HOST_KEY_POLICY, openSshStrictHostKeyChecking, verifyHostKey } from './KnownHosts.js';
-import { appendBoundedStderr, describeSshFailure, isFatalSshStderr } from './SshStderrClassifier.js';
+import {
+  HostKeyPolicy,
+  DEFAULT_HOST_KEY_POLICY,
+  openSshStrictHostKeyChecking,
+  openSshKnownHostsFile,
+  verifyHostKey,
+} from './KnownHosts.js';
+import {
+  appendBoundedStderr,
+  describeSshFailure,
+  isFatalSshStderr,
+} from './SshStderrClassifier.js';
 
 export interface SSHOptions {
   host: string;
@@ -676,12 +686,16 @@ export class SSHAdapter extends EventEmitter {
     }
 
     // Host key policy (default accept-new: trust and record a new host, refuse a changed key)
-    const hostKeyPolicy = options.strictHostKeyChecking ?? DEFAULT_HOST_KEY_POLICY;
-    args.push('-o', `StrictHostKeyChecking=${openSshStrictHostKeyChecking(hostKeyPolicy)}`);
+    const hostKeyPolicy =
+      options.strictHostKeyChecking ?? DEFAULT_HOST_KEY_POLICY;
+    args.push(
+      '-o',
+      `StrictHostKeyChecking=${openSshStrictHostKeyChecking(hostKeyPolicy)}`
+    );
     if (hostKeyPolicy === false) {
       args.push('-o', 'UserKnownHostsFile=/dev/null');
     } else if (options.knownHostsFile) {
-      args.push('-o', `UserKnownHostsFile=${options.knownHostsFile}`);
+      args.push('-o', openSshKnownHostsFile(options.knownHostsFile));
     }
 
     // Authentication configuration to prevent hanging
@@ -850,7 +864,11 @@ export class SSHAdapter extends EventEmitter {
       const timer = setTimeout(() => {
         // An unrecognised fatal message is not swallowed: whatever SSH said travels with the timeout, so the
         // classifier can never become the place an explanation goes to die.
-        reject(new Error(describeSshFailure('SSH connection timeout', this.stderrBuffer)));
+        reject(
+          new Error(
+            describeSshFailure('SSH connection timeout', this.stderrBuffer)
+          )
+        );
       }, timeout);
 
       const onConnected = () => {

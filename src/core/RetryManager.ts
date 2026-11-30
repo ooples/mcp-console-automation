@@ -36,14 +36,22 @@ export interface CircuitBreakerState {
  * advice sent people the wrong way.
  */
 export function remediationSteps(message: string): string[] {
-  if (/Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|host key .* does not match/i.test(message)) {
+  if (
+    /Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|host key .* does not match/i.test(
+      message
+    )
+  ) {
     return [
-      "If this is the first connection to the host, connect with sshOptions.strictHostKeyChecking: 'accept-new' (the default) to trust and record its key, or add it with ssh-keyscan",
+      "If this is the first connection to the host, connect with sshOptions.strictHostKeyChecking: 'accept-new' (the default) to trust and record its key, or add its independently verified key to known_hosts",
       'If the host was known before, its key changed: confirm the change with the server owner, then remove the old entry with ssh-keygen -R <host>',
       'Never set strictHostKeyChecking: false for a host you have not verified; it allows interception',
     ];
   }
-  if (/Permission denied|authentication methods failed|Authentication failed|Too many authentication failures/i.test(message)) {
+  if (
+    /Permission denied|authentication methods failed|Authentication failed|Too many authentication failures/i.test(
+      message
+    )
+  ) {
     return [
       'Check the username',
       "Check that the server accepts this key or password (for a key: its public half must be in the user's ~/.ssh/authorized_keys)",
@@ -52,7 +60,10 @@ export function remediationSteps(message: string): string[] {
     ];
   }
   if (/Could not resolve hostname|getaddrinfo|ENOTFOUND/i.test(message)) {
-    return ['Check the host name for typos', 'Check DNS resolution for the host from this machine'];
+    return [
+      'Check the host name for typos',
+      'Check DNS resolution for the host from this machine',
+    ];
   }
   return [
     'Check your network connection and firewall settings',

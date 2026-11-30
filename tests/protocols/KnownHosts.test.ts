@@ -14,6 +14,7 @@ import {
   keyTypeOfBlob,
   knownHostsName,
   openSshStrictHostKeyChecking,
+  openSshKnownHostsFile,
   verifyHostKey,
 } from '../../src/core/KnownHosts.js';
 import { remediationSteps } from '../../src/core/RetryManager.js';
@@ -41,27 +42,105 @@ describe('known_hosts matching', () => {
 
   it('matches plain and comma-separated entries, and reports a changed key', () => {
     const file = `other.example ssh-ed25519 AAAA\nalias,203.0.113.5 ssh-ed25519 ${ed.toString('base64')}\n`;
-    expect(checkHostKey(file, '203.0.113.5', 22, 'ssh-ed25519', ed.toString('base64'))).toBe('match');
-    expect(checkHostKey(file, '203.0.113.5', 22, 'ssh-ed25519', edOther.toString('base64'))).toBe('mismatch');
-    expect(checkHostKey(file, '198.51.100.1', 22, 'ssh-ed25519', ed.toString('base64'))).toBe('unknown');
+    expect(
+      checkHostKey(
+        file,
+        '203.0.113.5',
+        22,
+        'ssh-ed25519',
+        ed.toString('base64')
+      )
+    ).toBe('match');
+    expect(
+      checkHostKey(
+        file,
+        '203.0.113.5',
+        22,
+        'ssh-ed25519',
+        edOther.toString('base64')
+      )
+    ).toBe('mismatch');
+    expect(
+      checkHostKey(
+        file,
+        '198.51.100.1',
+        22,
+        'ssh-ed25519',
+        ed.toString('base64')
+      )
+    ).toBe('unknown');
   });
 
-  it('only compares keys of the same type', () => {
+  it('requires a recorded key for a known host', () => {
     const file = `203.0.113.5 ssh-rsa ${rsa.toString('base64')}\n`;
-    expect(checkHostKey(file, '203.0.113.5', 22, 'ssh-ed25519', ed.toString('base64'))).toBe('unknown');
+    expect(
+      checkHostKey(
+        file,
+        '203.0.113.5',
+        22,
+        'ssh-ed25519',
+        ed.toString('base64')
+      )
+    ).toBe('mismatch');
+  });
+
+  it('honors revocation regardless of entry order, with wildcard and negated hosts', () => {
+    const key = ed.toString('base64');
+    const file = `host.example ssh-ed25519 ${key}\n@revoked *.example,!allowed.example ssh-ed25519 ${key}\n`;
+    expect(checkHostKey(file, 'HOST.example', 22, 'ssh-ed25519', key)).toBe(
+      'mismatch'
+    );
+    expect(checkHostKey(file, 'allowed.example', 22, 'ssh-ed25519', key)).toBe(
+      'unknown'
+    );
   });
 
   it('matches hashed entries (HashKnownHosts yes)', () => {
     const salt = randomBytes(20);
-    const hash = createHmac('sha1', salt).update('[203.0.113.5]:2222').digest('base64');
+    const hash = createHmac('sha1', salt)
+      .update('[203.0.113.5]:2222')
+      .digest('base64');
     const file = `|1|${salt.toString('base64')}|${hash} ssh-ed25519 ${ed.toString('base64')}\n`;
-    expect(checkHostKey(file, '203.0.113.5', 2222, 'ssh-ed25519', ed.toString('base64'))).toBe('match');
-    expect(checkHostKey(file, '203.0.113.5', 22, 'ssh-ed25519', ed.toString('base64'))).toBe('unknown');
+    expect(
+      checkHostKey(
+        file,
+        '203.0.113.5',
+        2222,
+        'ssh-ed25519',
+        ed.toString('base64')
+      )
+    ).toBe('match');
+    expect(
+      checkHostKey(
+        file,
+        '203.0.113.5',
+        22,
+        'ssh-ed25519',
+        ed.toString('base64')
+      )
+    ).toBe('unknown');
   });
 
   it('treats a revoked key as a mismatch', () => {
     const file = `@revoked 203.0.113.5 ssh-ed25519 ${ed.toString('base64')}\n`;
-    expect(checkHostKey(file, '203.0.113.5', 22, 'ssh-ed25519', ed.toString('base64'))).toBe('mismatch');
+    expect(
+      checkHostKey(
+        file,
+        '203.0.113.5',
+        22,
+        'ssh-ed25519',
+        ed.toString('base64')
+      )
+    ).toBe('mismatch');
+  });
+
+  it('quotes native known_hosts paths containing spaces and rejects line breaks', () => {
+    expect(openSshKnownHostsFile('trust files/hosts')).toBe(
+      'UserKnownHostsFile="trust files/hosts"'
+    );
+    expect(() => openSshKnownHostsFile('trust\nhosts')).toThrow(
+      'Invalid known_hosts'
+    );
   });
 
   it('maps policies to OpenSSH values', () => {
@@ -81,30 +160,78 @@ describe('verifyHostKey policies', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it('accept-new (the default) records a new host, then refuses a changed key', () => {
-    expect(verifyHostKey({ host: '203.0.113.5', keyBlob: ed, knownHostsFile: file }).accepted).toBe(true);
-    expect(readFileSync(file, 'utf8')).toBe(`203.0.113.5 ssh-ed25519 ${ed.toString('base64')}\n`);
-    expect(verifyHostKey({ host: '203.0.113.5', keyBlob: ed, knownHostsFile: file })).toMatchObject({ accepted: true, status: 'match' });
-    const changed = verifyHostKey({ host: '203.0.113.5', keyBlob: edOther, knownHostsFile: file });
+    expect(
+      verifyHostKey({ host: '203.0.113.5', keyBlob: ed, knownHostsFile: file })
+        .accepted
+    ).toBe(true);
+    expect(readFileSync(file, 'utf8')).toBe(
+      `203.0.113.5 ssh-ed25519 ${ed.toString('base64')}\n`
+    );
+    expect(
+      verifyHostKey({ host: '203.0.113.5', keyBlob: ed, knownHostsFile: file })
+    ).toMatchObject({ accepted: true, status: 'match' });
+    const changed = verifyHostKey({
+      host: '203.0.113.5',
+      keyBlob: edOther,
+      knownHostsFile: file,
+    });
     expect(changed.accepted).toBe(false);
-    expect(changed.reason).toMatch(/does not match.*ssh-keygen -R "203.0.113.5"/);
+    expect(changed.reason).toMatch(
+      /does not match.*Verify the replacement fingerprint/
+    );
   });
 
   it('true refuses an unknown host and says how to add it, without writing', () => {
-    const result = verifyHostKey({ host: '203.0.113.5', port: 2222, keyBlob: ed, policy: true, knownHostsFile: file });
+    const result = verifyHostKey({
+      host: '203.0.113.5',
+      port: 2222,
+      keyBlob: ed,
+      policy: true,
+      knownHostsFile: file,
+    });
     expect(result.accepted).toBe(false);
-    expect(result.reason).toMatch(/ssh-keyscan -p 2222 203.0.113.5/);
+    expect(result.reason).toMatch(/Verify the host fingerprint/);
     expect(() => readFileSync(file)).toThrow();
   });
 
   it('false accepts any key and records nothing', () => {
-    writeFileSync(join(dir, 'kh'), `203.0.113.5 ssh-ed25519 ${ed.toString('base64')}\n`);
-    expect(verifyHostKey({ host: '203.0.113.5', keyBlob: edOther, policy: false, knownHostsFile: join(dir, 'kh') }).accepted).toBe(true);
+    writeFileSync(
+      join(dir, 'kh'),
+      `203.0.113.5 ssh-ed25519 ${ed.toString('base64')}\n`
+    );
+    expect(
+      verifyHostKey({
+        host: '203.0.113.5',
+        keyBlob: edOther,
+        policy: false,
+        knownHostsFile: join(dir, 'kh'),
+      }).accepted
+    ).toBe(true);
+  });
+
+  it('returns a refusal if its trust store is unreadable or currently locked', () => {
+    expect(
+      verifyHostKey({ host: 'example.com', keyBlob: ed, knownHostsFile: dir })
+        .accepted
+    ).toBe(false);
+    const busy = join(dir, 'busy');
+    writeFileSync(busy + '.mcp-lock', '');
+    expect(
+      verifyHostKey({ host: 'example.com', keyBlob: ed, knownHostsFile: busy })
+        .accepted
+    ).toBe(false);
   });
 
   it('appends on a new line when the file lacks a trailing newline', () => {
     writeFileSync(join(dir, 'kh'), 'other.example ssh-ed25519 AAAA');
-    verifyHostKey({ host: '203.0.113.5', keyBlob: ed, knownHostsFile: join(dir, 'kh') });
-    expect(readFileSync(join(dir, 'kh'), 'utf8').split('\n')[1]).toMatch(/^203\.0\.113\.5 ssh-ed25519 /);
+    verifyHostKey({
+      host: '203.0.113.5',
+      keyBlob: ed,
+      knownHostsFile: join(dir, 'kh'),
+    });
+    expect(readFileSync(join(dir, 'kh'), 'utf8').split('\n')[1]).toMatch(
+      /^203\.0\.113\.5 ssh-ed25519 /
+    );
   });
 });
 
@@ -116,20 +243,26 @@ describe('remediationSteps', () => {
   });
 
   it('gives credential advice for a rejected login', () => {
-    const steps = remediationSteps('ubuntu@203.0.113.5: Permission denied (publickey,password).').join(' ');
+    const steps = remediationSteps(
+      'ubuntu@203.0.113.5: Permission denied (publickey,password).'
+    ).join(' ');
     expect(steps).toMatch(/authorized_keys/);
     expect(steps).not.toMatch(/firewall/);
   });
 
   it('keeps the general list for other failures', () => {
-    expect(remediationSteps('Connection timed out')[0]).toMatch(/network connection/);
+    expect(remediationSteps('Connection timed out')[0]).toMatch(
+      /network connection/
+    );
   });
 });
 
 describe('logger metadata', () => {
   it('wraps a string so winston does not split it into characters', async () => {
     const { normalizeMeta } = await import('../../src/utils/logger.js');
-    expect(normalizeMeta('No ED25519 host key')).toEqual({ detail: 'No ED25519 host key' });
+    expect(normalizeMeta('No ED25519 host key')).toEqual({
+      detail: 'No ED25519 host key',
+    });
     expect(normalizeMeta({ a: 1 })).toEqual({ a: 1 });
     expect(normalizeMeta(undefined)).toBeUndefined();
   });

@@ -3,7 +3,11 @@ import { EventEmitter } from 'events';
 import { promisify } from 'util';
 import { Logger } from '../utils/logger.js';
 import { SessionOptions, SSHConnectionOptions } from '../types/index.js';
-import { DEFAULT_HOST_KEY_POLICY, openSshStrictHostKeyChecking } from './KnownHosts.js';
+import {
+  DEFAULT_HOST_KEY_POLICY,
+  openSshStrictHostKeyChecking,
+  openSshKnownHostsFile,
+} from './KnownHosts.js';
 
 const execAsync = promisify(exec);
 
@@ -197,6 +201,10 @@ export class SimpleCommandExecutor {
       '-o',
       `StrictHostKeyChecking=${openSshStrictHostKeyChecking(sshOptions.strictHostKeyChecking ?? DEFAULT_HOST_KEY_POLICY)}`
     );
+
+    if (sshOptions.knownHostsFile) {
+      sshArgs.push('-o', openSshKnownHostsFile(sshOptions.knownHostsFile));
+    }
 
     // Build connection string
     const connectionString = `${sshOptions.username}@${sshOptions.host}`;
