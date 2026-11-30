@@ -3,7 +3,11 @@ import { EventEmitter } from 'events';
 import { platform } from 'os';
 import { Logger } from '../utils/logger.js';
 import { SSHOptions } from './SSHAdapter.js';
-import { appendBoundedStderr, describeSshFailure, isFatalSshStderr } from './SshStderrClassifier.js';
+import {
+  appendBoundedStderr,
+  describeSshFailure,
+  isFatalSshStderr,
+} from './SshStderrClassifier.js';
 
 /**
  * Windows-specific SSH adapter that handles password authentication
@@ -314,7 +318,9 @@ while (!$process.HasExited) {
   private waitForConnection(timeout: number): Promise<void> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        reject(new Error(describeSshFailure('Connection timeout', this.stderrBuffer)));
+        reject(
+          new Error(describeSshFailure('Connection timeout', this.stderrBuffer))
+        );
       }, timeout);
 
       const onConnected = () => {
