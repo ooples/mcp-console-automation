@@ -4,7 +4,7 @@ Model Context Protocol (MCP) server for controlled interaction with local consol
 
 [![Version](https://img.shields.io/badge/version-1.1.1-blue.svg)](https://github.com/ooples/mcp-console-automation)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org)
 
 ## Security status
 
@@ -404,7 +404,7 @@ The server is built with:
 
 ## Requirements
 
-- Node.js >= 18.0.0
+- Node.js >= 20.0.0
 - Windows, macOS, or Linux operating system
 - Optional serial-port integrations can require platform build tools.
 
