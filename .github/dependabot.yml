@@ -1,17 +1,34 @@
 version: 2
 updates:
+  # Majors get their own group, apart from minor and patch, so a breaking bump that has to be held does not hold
+  # the week's other updates. #149 grouped every npm update, and @babel/preset-env 8 against the @babel/core 7
+  # that jest's babel-jest requires made `npm ci` fail with ERESOLVE in every job, blocking 35 compatible updates.
+  # If one major breaks its group, hold that package with an ignore entry below.
   - package-ecosystem: npm
     directory: "/"
     schedule:
       interval: weekly
     groups:
-      npm-dependencies:
+      npm-minor-and-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      npm-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
       npm-security:
         applies-to: security-updates
         patterns:
           - "*"
+    ignore:
+      # Babel 8 needs @babel/core 8, and jest's babel-jest peers on @babel/core 7. Lift this when the installed
+      # jest accepts Babel 8.
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
