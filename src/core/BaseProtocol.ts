@@ -153,11 +153,7 @@ export abstract class BaseProtocol extends EventEmitter implements IProtocol {
     this.sessionStates.set(sessionId, sessionState);
 
     this.logger.info(
-      `Creating ${isOneShot ? 'one-shot' : 'persistent'} session ${sessionId}`,
-      {
-        command: options.command,
-        args: options.args,
-      }
+      `Creating ${isOneShot ? 'one-shot' : 'persistent'} session ${sessionId}`
     );
 
     return this.doCreateSession(sessionId, options, sessionState);

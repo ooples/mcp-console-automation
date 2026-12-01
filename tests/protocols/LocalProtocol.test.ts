@@ -1,6 +1,7 @@
 import { LocalProtocol } from '../../src/protocols/LocalProtocol.js';
 import { SessionOptions, LocalConsoleType } from '../../src/types/index.js';
 import { spawn } from 'child_process';
+import { Logger } from '../../src/utils/logger.js';
 import * as os from 'os';
 
 // Mock child_process
@@ -441,4 +442,20 @@ describe('LocalProtocol', () => {
       }));
     });
   });
+});
+
+it('keeps command and argument values out of the session creation log', async () => {
+  const protocol = new LocalProtocol('bash');
+  const info = jest.spyOn(Logger.prototype, 'info').mockImplementation(() => {});
+  const launched = jest.spyOn(protocol, 'doCreateSession').mockRejectedValue(new Error('test stop'));
+  try {
+    const options: SessionOptions = { command: 'private-command', args: ['private-argument'] };
+    await expect(protocol.createSession(options)).rejects.toThrow('test stop');
+    expect(launched).toHaveBeenCalledWith(expect.any(String), options, expect.any(Object));
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/^Creating .* session /));
+    expect(JSON.stringify(info.mock.calls)).not.toContain('private-');
+  } finally {
+    info.mockRestore();
+    launched.mockRestore();
+  }
 });
