@@ -7,7 +7,11 @@ import { Client as SSHClient, ClientChannel, ConnectConfig } from 'ssh2';
 import { EventEmitter } from 'events';
 import { Logger } from '../utils/logger.js';
 import { v4 as uuidv4 } from 'uuid';
-import { HostKeyPolicy, verifyHostKey } from './KnownHosts.js';
+import {
+  HostKeyPolicy,
+  recordedHostKeyAlgorithms,
+  verifyHostKey,
+} from './KnownHosts.js';
 
 export interface SSHSessionOptions {
   host: string;
@@ -192,6 +196,18 @@ export class SSHSessionHandler extends EventEmitter {
 
       // Without a hostVerifier, ssh2 accepts any host key; check known_hosts instead.
       let hostKeyRefusal: string | undefined;
+      // Offer the key types known_hosts records for this host first, as OpenSSH does, so a host
+      // recorded with only (say) an ECDSA key negotiates that type instead of being refused.
+      const recordedTypes = recordedHostKeyAlgorithms({
+        host: options.host,
+        port: options.port || 22,
+        knownHostsFile: options.knownHostsFile,
+      });
+      if (recordedTypes.length > 0) {
+        config.algorithms = {
+          serverHostKey: { prepend: recordedTypes } as any,
+        };
+      }
       config.hostVerifier = (key: Buffer) => {
         const result = verifyHostKey({
           host: options.host,

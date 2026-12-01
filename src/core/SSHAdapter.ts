@@ -1,9 +1,10 @@
 import {
   HostKeyPolicy,
-  DEFAULT_HOST_KEY_POLICY,
   openSshStrictHostKeyChecking,
   openSshKnownHostsFile,
   verifyHostKey,
+  recordedHostKeyAlgorithms,
+  normalizeHostKeyPolicy,
 } from './KnownHosts.js';
 import { spawn, ChildProcess, SpawnOptions } from 'child_process';
 import { EventEmitter } from 'events';
@@ -326,6 +327,18 @@ export class SSHAdapter extends EventEmitter {
       // Without a hostVerifier, ssh2 accepts any host key, so a password would be sent to
       // whoever answers. Check known_hosts under the same policy the native path uses.
       let hostKeyRefusal: string | undefined;
+      // Offer the key types known_hosts records for this host first, as OpenSSH does, so a host
+      // recorded with only (say) an ECDSA key negotiates that type instead of being refused.
+      const recordedTypes = recordedHostKeyAlgorithms({
+        host: options.host,
+        port: connectConfig.port,
+        knownHostsFile: options.knownHostsFile,
+      });
+      if (recordedTypes.length > 0) {
+        connectConfig.algorithms = {
+          serverHostKey: { prepend: recordedTypes } as any,
+        };
+      }
       connectConfig.hostVerifier = (key: Buffer) => {
         const result = verifyHostKey({
           host: options.host,
@@ -686,8 +699,7 @@ export class SSHAdapter extends EventEmitter {
     }
 
     // Host key policy (default accept-new: trust and record a new host, refuse a changed key)
-    const hostKeyPolicy =
-      options.strictHostKeyChecking ?? DEFAULT_HOST_KEY_POLICY;
+    const hostKeyPolicy = normalizeHostKeyPolicy(options.strictHostKeyChecking);
     args.push(
       '-o',
       `StrictHostKeyChecking=${openSshStrictHostKeyChecking(hostKeyPolicy)}`

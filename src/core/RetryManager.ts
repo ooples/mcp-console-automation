@@ -43,7 +43,7 @@ export function remediationSteps(message: string): string[] {
   ) {
     return [
       "If this is the first connection to the host, connect with sshOptions.strictHostKeyChecking: 'accept-new' (the default) to trust and record its key, or add its independently verified key to known_hosts",
-      'If the host was known before, its key changed: confirm the change with the server owner, then remove the old entry with ssh-keygen -R <host>',
+      "If the host was known before, its key changed: confirm the change with the server owner, then remove the old entry with ssh-keygen -R <host> -f <known_hosts file>. On a port other than 22 the entry is named [host]:port (ssh-keygen -R '[host]:2222'), and -f must name the sshOptions.knownHostsFile in use (default ~/.ssh/known_hosts)",
       'Never set strictHostKeyChecking: false for a host you have not verified; it allows interception',
     ];
   }

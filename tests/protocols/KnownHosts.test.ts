@@ -6,15 +6,23 @@
  * hostVerifier and so accepted ANY key, sending the password to whoever answered.
  */
 import { createHmac, randomBytes } from 'crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import { tmpdir } from 'os';
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'fs';
+import { homedir, tmpdir } from 'os';
 import { join } from 'path';
 import {
   checkHostKey,
+  expandKnownHostsPath,
   keyTypeOfBlob,
   knownHostsName,
   openSshStrictHostKeyChecking,
   openSshKnownHostsFile,
+  recordedHostKeyAlgorithms,
   verifyHostKey,
 } from '../../src/core/KnownHosts.js';
 import { remediationSteps } from '../../src/core/RetryManager.js';
@@ -216,10 +224,77 @@ describe('verifyHostKey policies', () => {
     ).toBe(false);
     const busy = join(dir, 'busy');
     writeFileSync(busy + '.mcp-lock', '');
+    const refused = verifyHostKey({
+      host: 'example.com',
+      keyBlob: ed,
+      knownHostsFile: busy,
+    });
+    expect(refused.accepted).toBe(false);
+    expect(refused.reason).toContain(busy + '.mcp-lock');
+  });
+
+  it('removes a first-use lock left by a process that died mid-write', () => {
+    const lock = file + '.mcp-lock';
+    verifyHostKey({ host: 'seed.example', keyBlob: ed, knownHostsFile: file });
+    writeFileSync(lock, '');
+    const old = new Date(Date.now() - 60_000);
+    utimesSync(lock, old, old);
     expect(
-      verifyHostKey({ host: 'example.com', keyBlob: ed, knownHostsFile: busy })
+      verifyHostKey({ host: '203.0.113.5', keyBlob: ed, knownHostsFile: file })
         .accepted
-    ).toBe(false);
+    ).toBe(true);
+    expect(readFileSync(file, 'utf8')).toContain('203.0.113.5 ssh-ed25519');
+  });
+
+  it('refuses a policy that is not true, false or accept-new', () => {
+    const result = verifyHostKey({
+      host: '203.0.113.5',
+      keyBlob: ed,
+      knownHostsFile: file,
+      policy: 'true' as never,
+    });
+    expect(result.accepted).toBe(false);
+    expect(result.reason).toMatch(/Invalid strictHostKeyChecking/);
+    expect(() => openSshStrictHostKeyChecking('yes' as never)).toThrow(
+      /Invalid strictHostKeyChecking/
+    );
+  });
+
+  it('reads a known_hosts path that starts with ~ from the home directory', () => {
+    expect(expandKnownHostsPath('~/.ssh/kh')).toBe(join(homedir(), '.ssh/kh'));
+    expect(expandKnownHostsPath('/etc/ssh/kh')).toBe('/etc/ssh/kh');
+  });
+
+  it('lists the recorded key types for a host so ssh2 offers them first', () => {
+    writeFileSync(
+      join(dir, 'kh'),
+      [
+        `203.0.113.5 ecdsa-sha2-nistp256 ${ed.toString('base64')}`,
+        `[203.0.113.5]:2222 ssh-rsa ${rsa.toString('base64')}`,
+        `@revoked 203.0.113.5 ssh-ed25519 ${ed.toString('base64')}`,
+        `other.example ssh-ed25519 ${ed.toString('base64')}`,
+      ].join('\n') + '\n'
+    );
+    const kh = join(dir, 'kh');
+    expect(
+      recordedHostKeyAlgorithms({ host: '203.0.113.5', knownHostsFile: kh })
+    ).toEqual(['ecdsa-sha2-nistp256']);
+    expect(
+      recordedHostKeyAlgorithms({
+        host: '203.0.113.5',
+        port: 2222,
+        knownHostsFile: kh,
+      })
+    ).toEqual(['rsa-sha2-512', 'rsa-sha2-256', 'ssh-rsa']);
+    expect(
+      recordedHostKeyAlgorithms({ host: 'new.example', knownHostsFile: kh })
+    ).toEqual([]);
+    expect(
+      recordedHostKeyAlgorithms({
+        host: 'x',
+        knownHostsFile: join(dir, 'missing'),
+      })
+    ).toEqual([]);
   });
 
   it('appends on a new line when the file lacks a trailing newline', () => {
@@ -239,6 +314,8 @@ describe('remediationSteps', () => {
   it('gives host-key advice, not network advice, for a host key failure', () => {
     const steps = remediationSteps('Host key verification failed.').join(' ');
     expect(steps).toMatch(/accept-new/);
+    expect(steps).toMatch(/\[host\]:port/);
+    expect(steps).toMatch(/-f <known_hosts file>/);
     expect(steps).not.toMatch(/network connection/);
   });
 
