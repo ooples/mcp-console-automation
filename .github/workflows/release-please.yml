@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -31,7 +32,7 @@ jobs:
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
@@ -58,11 +59,19 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           cache: 'npm'
 
+      - name: Use an npm version that supports trusted publishing
+        run: npm install --global npm@11.6.2
+
       - name: Install dependencies
         run: npm ci
 
       - name: Build for production
         run: npm run build
+
+      - name: Verify package entry points before publishing
+        run: |
+          npm pack --dry-run --json > package-preview.json
+          node -e 'const packed = new Set(require("./package-preview.json")[0].files.map(file => file.path)); for (const entry of Object.values(require("./package.json").bin)) if (!packed.has(entry.replace(/^\.\//, ""))) throw new Error("Missing packaged entry point: " + entry);'
 
       # package.json is already bumped in the release commit that this tag points
       # at, so no version rewrite is needed here.

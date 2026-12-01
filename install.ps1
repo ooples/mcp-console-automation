@@ -87,8 +87,8 @@ if ($nodeVersionExitCode -ne 0) {
 }
 $nodeVersion = $nodeVersionOutput.TrimStart('v')
 $nodeMajor = [int]($nodeVersion.Split('.')[0])
-if ($nodeMajor -lt 18) {
-    throw "Node.js 18 or newer is required; found $nodeVersion"
+if ($nodeMajor -lt 20) {
+    throw "Node.js 20 or newer is required; found $nodeVersion"
 }
 
 Write-Step "Using Node.js $nodeVersion from $node"

@@ -59,7 +59,7 @@
     "@modelcontextprotocol/sdk": "^1.32.0",
     "axios": "^1.20.0",
     "eventemitter3": "^5.0.4",
-    "nodemailer": "^10.1.4",
+    "nodemailer": "^10.6.1",
     "p-queue": "^8.1.1",
     "simple-statistics": "^7.9.3",
     "ssh2": "^1.17.0",
@@ -206,7 +206,7 @@
     "@aws-sdk/credential-providers": "^3.1086.0",
     "@azure/arm-compute": "^21.6.0",
     "@azure/arm-network": "^33.5.0",
-    "@azure/identity": "^4.13.1",
+    "@azure/identity": "^4.14.1",
     "@azure/keyvault-secrets": "^4.11.2",
     "@babel/preset-env": "^7.28.3",
     "@babel/preset-typescript": "^7.27.1",
@@ -251,7 +251,7 @@
     "xml2js": "^0.6.2"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
   "repository": {
     "type": "git",
