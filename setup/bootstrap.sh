@@ -5,7 +5,10 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KEY="$HOME/.ssh/claude_automation"
 
-command -v node >/dev/null 2>&1 || { echo "ERROR: Node >=18 required"; exit 1; }
+if ! command -v node >/dev/null 2>&1 || ! node -e 'process.exit(parseInt(process.versions.node, 10) >= 20 ? 0 : 1)'; then
+  echo "ERROR: Node.js 20 or newer is required." >&2
+  exit 1
+fi
 command -v claude >/dev/null 2>&1 || echo "WARN: 'claude' CLI not on PATH — MCP registration step will be skipped."
 
 echo "[1/4] Build the MCP"

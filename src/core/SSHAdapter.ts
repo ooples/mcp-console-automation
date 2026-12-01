@@ -6,7 +6,11 @@ import { readFileSync } from 'fs';
 import { RetryManager } from './RetryManager.js';
 import { ErrorRecovery, ErrorContext } from './ErrorRecovery.js';
 import { Logger } from '../utils/logger.js';
-import { appendBoundedStderr, describeSshFailure, isFatalSshStderr } from './SshStderrClassifier.js';
+import {
+  appendBoundedStderr,
+  describeSshFailure,
+  isFatalSshStderr,
+} from './SshStderrClassifier.js';
 
 export interface SSHOptions {
   host: string;
@@ -832,7 +836,11 @@ export class SSHAdapter extends EventEmitter {
       const timer = setTimeout(() => {
         // An unrecognised fatal message is not swallowed: whatever SSH said travels with the timeout, so the
         // classifier can never become the place an explanation goes to die.
-        reject(new Error(describeSshFailure('SSH connection timeout', this.stderrBuffer)));
+        reject(
+          new Error(
+            describeSshFailure('SSH connection timeout', this.stderrBuffer)
+          )
+        );
       }, timeout);
 
       const onConnected = () => {

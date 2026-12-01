@@ -66,12 +66,12 @@ server_path="$install_dir/dist/mcp/server.js"
 node_bin="$(command -v node || true)"
 npm_bin="$(command -v npm || true)"
 
-[[ -n "$node_bin" ]] || { echo 'Node.js 18 or newer is required.' >&2; exit 1; }
+[[ -n "$node_bin" ]] || { echo 'Node.js 20 or newer is required.' >&2; exit 1; }
 [[ -n "$npm_bin" ]] || { echo 'npm is required.' >&2; exit 1; }
 
 node_major="$(node --version | sed -E 's/^v([0-9]+).*/\1/')"
-if ((node_major < 18)); then
-  echo "Node.js 18 or newer is required; found $(node --version)." >&2
+if ((node_major < 20)); then
+  echo "Node.js 20 or newer is required; found $(node --version)." >&2
   exit 1
 fi
 
