@@ -66,7 +66,7 @@ export const MAX_RETAINED_STDERR = 16 * 1024;
 export function appendBoundedStderr(
   buffer: string,
   chunk: string,
-  limit: number = MAX_RETAINED_STDERR,
+  limit: number = MAX_RETAINED_STDERR
 ): string {
   const combined = buffer + chunk;
   if (limit <= 0 || combined.length <= limit) {
@@ -97,7 +97,10 @@ export function isFatalSshStderr(text: string): boolean {
  * reason — which SSH already printed — is discarded, which is the same information loss that made the original
  * bug so hard to place.
  */
-export function describeSshFailure(fallback: string, accumulatedStderr: string): string {
+export function describeSshFailure(
+  fallback: string,
+  accumulatedStderr: string
+): string {
   const detail = accumulatedStderr.trim();
   if (!detail) {
     return fallback;
