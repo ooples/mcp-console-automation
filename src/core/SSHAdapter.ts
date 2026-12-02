@@ -1,3 +1,11 @@
+import {
+  HostKeyPolicy,
+  openSshStrictHostKeyChecking,
+  openSshKnownHostsFile,
+  verifyHostKey,
+  recordedHostKeyAlgorithms,
+  normalizeHostKeyPolicy,
+} from './KnownHosts.js';
 import { spawn, ChildProcess, SpawnOptions } from 'child_process';
 import { EventEmitter } from 'events';
 import { platform } from 'os';
@@ -18,7 +26,8 @@ export interface SSHOptions {
   username: string;
   password?: string;
   privateKey?: string;
-  strictHostKeyChecking?: boolean;
+  /** Host key policy; defaults to 'accept-new'. See KnownHosts.ts. */
+  strictHostKeyChecking?: HostKeyPolicy;
   knownHostsFile?: string;
   timeout?: number;
 }
@@ -315,10 +324,32 @@ export class SSHAdapter extends EventEmitter {
         }
       }
 
-      // Disable strict host key checking if requested
-      if (options.strictHostKeyChecking === false) {
-        connectConfig.hostVerifier = () => true;
+      // Without a hostVerifier, ssh2 accepts any host key, so a password would be sent to
+      // whoever answers. Check known_hosts under the same policy the native path uses.
+      let hostKeyRefusal: string | undefined;
+      // Offer the key types known_hosts records for this host first, as OpenSSH does, so a host
+      // recorded with only (say) an ECDSA key negotiates that type instead of being refused.
+      const recordedTypes = recordedHostKeyAlgorithms({
+        host: options.host,
+        port: connectConfig.port,
+        knownHostsFile: options.knownHostsFile,
+      });
+      if (recordedTypes.length > 0) {
+        connectConfig.algorithms = {
+          serverHostKey: { prepend: recordedTypes } as any,
+        };
       }
+      connectConfig.hostVerifier = (key: Buffer) => {
+        const result = verifyHostKey({
+          host: options.host,
+          port: connectConfig.port,
+          keyBlob: key,
+          policy: options.strictHostKeyChecking,
+          knownHostsFile: options.knownHostsFile,
+        });
+        if (!result.accepted) hostKeyRefusal = result.reason;
+        return result.accepted;
+      };
 
       this.logger.debug(
         `[SSH2] Connecting to ${options.host}:${connectConfig.port} as ${options.username}`
@@ -352,9 +383,12 @@ export class SSHAdapter extends EventEmitter {
 
       this.sshClient.once('error', (error) => {
         clearTimeout(connectionTimeout);
-        this.logger.error(`[SSH2] Connection error: ${error.message}`);
-        this.emit('error', error.message);
-        reject(error);
+        const failure = hostKeyRefusal
+          ? new Error(`Host key verification failed: ${hostKeyRefusal}`)
+          : error;
+        this.logger.error(`[SSH2] Connection error: ${failure.message}`);
+        this.emit('error', failure.message);
+        reject(failure);
       });
 
       this.sshClient.once('close', () => {
@@ -664,10 +698,16 @@ export class SSHAdapter extends EventEmitter {
       args.push('-i', options.privateKey);
     }
 
-    // Security options
-    if (options.strictHostKeyChecking === false) {
-      args.push('-o', 'StrictHostKeyChecking=no');
+    // Host key policy (default accept-new: trust and record a new host, refuse a changed key)
+    const hostKeyPolicy = normalizeHostKeyPolicy(options.strictHostKeyChecking);
+    args.push(
+      '-o',
+      `StrictHostKeyChecking=${openSshStrictHostKeyChecking(hostKeyPolicy)}`
+    );
+    if (hostKeyPolicy === false) {
       args.push('-o', 'UserKnownHostsFile=/dev/null');
+    } else if (options.knownHostsFile) {
+      args.push('-o', openSshKnownHostsFile(options.knownHostsFile));
     }
 
     // Authentication configuration to prevent hanging

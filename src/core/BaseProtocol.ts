@@ -153,11 +153,7 @@ export abstract class BaseProtocol extends EventEmitter implements IProtocol {
     this.sessionStates.set(sessionId, sessionState);
 
     this.logger.info(
-      `Creating ${isOneShot ? 'one-shot' : 'persistent'} session ${sessionId}`,
-      {
-        command: options.command,
-        args: options.args,
-      }
+      `Creating ${isOneShot ? 'one-shot' : 'persistent'} session ${sessionId}`
     );
 
     return this.doCreateSession(sessionId, options, sessionState);
@@ -389,7 +385,11 @@ export abstract class BaseProtocol extends EventEmitter implements IProtocol {
   /**
    * Mark session as complete
    */
-  protected markSessionComplete(sessionId: string, exitCode?: number): void {
+  protected markSessionComplete(
+    sessionId: string,
+    exitCode?: number,
+    sshCompletionNonce?: string
+  ): void {
     const sessionState = this.sessionStates.get(sessionId);
     const session = this.sessions.get(sessionId);
 
@@ -403,7 +403,11 @@ export abstract class BaseProtocol extends EventEmitter implements IProtocol {
       session.exitCode = exitCode;
     }
 
-    this.emit('session-complete', { sessionId, exitCode });
+    this.emit('session-complete', {
+      sessionId,
+      exitCode,
+      ...(sshCompletionNonce && { sshCompletionNonce }),
+    });
   }
 
   /**

@@ -78,6 +78,7 @@ import {
   ApplicationProfile,
 } from '../config/ConfigManager.js';
 import { DockerProtocol } from '../protocols/DockerProtocol.js';
+import { extractOneShotOutput } from '../protocols/SSHProtocol.js';
 // JobManager functionality integrated into SessionManager
 import PQueue from 'p-queue';
 import { platform } from 'os';
@@ -124,7 +125,11 @@ type PendingProtocolEvent =
   | { type: 'error'; data: unknown; emittedError?: unknown }
   | {
       type: 'session-complete';
-      data: { sessionId: string; exitCode?: number };
+      data: {
+        sessionId: string;
+        exitCode?: number;
+        sshCompletionNonce?: string;
+      };
     }
   | {
       type: 'session-closed';
@@ -734,7 +739,11 @@ export class ConsoleManager extends EventEmitter {
     // Handle session completion
     protocol.on(
       'session-complete',
-      (data: { sessionId: string; exitCode?: number }) => {
+      (data: {
+        sessionId: string;
+        exitCode?: number;
+        sshCompletionNonce?: string;
+      }) => {
         this.routeProtocolEvent(protocol, { type: 'session-complete', data });
       }
     );
@@ -841,7 +850,13 @@ export class ConsoleManager extends EventEmitter {
       sessionId: managerSessionId,
       type: 'stopped',
       timestamp: new Date(),
-      data: { exitCode },
+      data: {
+        exitCode,
+        ...(event.type === 'session-complete' &&
+          event.data.sshCompletionNonce && {
+            sshCompletionNonce: event.data.sshCompletionNonce,
+          }),
+      },
     });
   }
 
@@ -9853,9 +9868,18 @@ export class ConsoleManager extends EventEmitter {
           event.type === 'terminated' ||
           event.type === 'session-closed'
         ) {
+          const rawOutput = outputs.join('');
           resolveAfterCleanup(
             {
-              output: outputs.join(''),
+              // An SSH one-shot runs in an interactive login shell; return only what the
+              // command printed, not the banner, echoes, prompts and escape sequences.
+              output:
+                sessionOptions.consoleType === 'ssh'
+                  ? extractOneShotOutput(
+                      rawOutput,
+                      event.data?.sshCompletionNonce
+                    )
+                  : rawOutput,
               exitCode: event.data?.exitCode,
             },
             'session stop'

@@ -2771,7 +2771,7 @@ export class VNCProtocol extends BaseProtocol {
       stdio: ['pipe', 'pipe', 'pipe'],
     };
 
-    this.logger.debug(`Starting VNC process: ${command} ${args.join(' ')}`);
+    this.logger.debug(`Starting VNC process for session ${sessionId}`);
 
     const childProcess = spawn(command, args, spawnOptions);
     this.vncProcesses.set(sessionId, childProcess);

@@ -18,13 +18,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
@@ -44,20 +44,30 @@ jobs:
         # PRs instead of failing every dependency bump.
         if: (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && github.actor != 'dependabot[bot]'
         id: commitlint
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           echo "::group::Debug Information"
-          echo "Base SHA: ${{ github.event.pull_request.base.sha }}"
-          echo "Head SHA: ${{ github.event.pull_request.head.sha }}"
-          git log --oneline ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+          echo "Base SHA: $BASE_SHA"
+          echo "Head SHA: $HEAD_SHA"
+          git log --oneline "$BASE_SHA..$HEAD_SHA"
           echo "::endgroup::"
 
+          # Merge commits are skipped: branches take master by merge (never rebase), and a merge's header names the
+          # merge, not the change. commitlint's default ignores cover only git's stock "Merge branch ..." wording, so
+          # a merge with any other message failed the whole PR. Every non-merge commit is still linted.
           echo "::group::Running commitlint"
-          npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+          status=0
+          for sha in $(git rev-list --no-merges --reverse "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" | npx commitlint --verbose || status=1
+          done
           echo "::endgroup::"
+          exit $status
 
       - name: Comment on PR with commit format guide
         if: failure() && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const body = `## Commit Message Format Issue
