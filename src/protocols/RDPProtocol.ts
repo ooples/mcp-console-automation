@@ -397,8 +397,7 @@ export class RDPProtocol extends EventEmitter implements IProtocol {
         }
 
         this.logger.info(
-          `Starting fallback RDP process for session ${sessionId}`,
-          { command, args }
+          `Starting fallback RDP process for session ${sessionId}`
         );
 
         const childProcess = spawn(command, args, {

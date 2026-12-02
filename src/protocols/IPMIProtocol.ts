@@ -1628,7 +1628,7 @@ export class IPMIProtocol extends BaseProtocol {
       stdio: ['pipe', 'pipe', 'pipe'],
     };
 
-    this.logger.debug(`Starting IPMI process: ${command} ${args.join(' ')}`);
+    this.logger.debug(`Starting IPMI process for session ${sessionId}`);
 
     const childProcess = spawn(command, args, spawnOptions);
     this.ipmiProcesses.set(sessionId, childProcess);
