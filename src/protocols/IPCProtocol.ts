@@ -12,6 +12,9 @@ import {
 import { promisify } from 'util';
 import { randomBytes, createHash } from 'crypto';
 import { asBuffer, decryptFrame, encryptFrame } from './ipc-crypto.js';
+
+/** Bytes of payload length at the start of a fixed-length frame. */
+const FIXED_FRAME_HEADER = 4;
 import { gzip, gunzip, deflate, inflate } from 'zlib';
 import * as path from 'path';
 import { spawn, ChildProcess } from 'child_process';
@@ -77,13 +80,17 @@ export class IPCProtocol extends EventEmitter {
     this.options = options;
     this.logger = new Logger('IPCProtocol');
 
+    // Detected first: getProtocolName() reads it, and it used to read
+    // this.sessionState while sessionState was still being built, so every
+    // construction threw.
+    const ipcType = this.detectIPCType();
     this.sessionState = {
       sessionId: this.generateSessionId(),
       connectionState: 'disconnected',
-      ipcType: this.detectIPCType(),
+      ipcType,
       endpoint: options.path,
       connectionInfo: {
-        protocol: this.getProtocolName(),
+        protocol: this.getProtocolName(ipcType),
         established: new Date(),
         lastActivity: new Date(),
       },
@@ -145,8 +152,9 @@ export class IPCProtocol extends EventEmitter {
     return 'unix-socket';
   }
 
-  private getProtocolName(): string {
-    const type = this.sessionState.ipcType;
+  private getProtocolName(
+    type: IPCSessionState['ipcType'] = this.sessionState.ipcType
+  ): string {
     const mode = this.options.mode || 'stream';
     return `${type}-${mode}`;
   }
@@ -888,15 +896,24 @@ export class IPCProtocol extends EventEmitter {
       case 'json_lines':
         return Buffer.concat([data, Buffer.from('\n', 'utf8')]);
 
-      case 'fixed_length':
-        // Pad or truncate to fixed length
-        const maxSize = this.options.messageFraming?.maxMessageSize || 1024;
-        if (data.length > maxSize) {
-          return data.slice(0, maxSize);
+      case 'fixed_length': {
+        // A 4-byte payload length, the payload, then zero padding to the frame
+        // size. The receiver needs the length: an encrypted payload cannot be
+        // recovered from zero-padded bytes. A payload that does not fit is
+        // rejected; truncating it would deliver a frame the receiver cannot read
+        // while the sender reports it sent.
+        const frameSize = this.options.messageFraming?.maxMessageSize || 1024;
+        const capacity = frameSize - FIXED_FRAME_HEADER;
+        if (data.length > capacity) {
+          throw new Error(
+            `IPC message of ${data.length} bytes exceeds the fixed frame payload of ${capacity} bytes (maxMessageSize ${frameSize})`
+          );
         }
-        const paddedBuffer = Buffer.alloc(maxSize);
-        data.copy(paddedBuffer);
-        return paddedBuffer;
+        const frame = Buffer.alloc(frameSize);
+        frame.writeUInt32BE(data.length, 0);
+        data.copy(frame, FIXED_FRAME_HEADER);
+        return frame;
+      }
 
       default:
         return data;
@@ -954,9 +971,20 @@ export class IPCProtocol extends EventEmitter {
         const fixedLength = this.options.messageFraming?.maxMessageSize || 1024;
 
         while (this.messageBuffer.length >= fixedLength) {
-          const messageData = this.messageBuffer.slice(0, fixedLength);
-          messages.push(messageData);
-          this.messageBuffer = this.messageBuffer.slice(fixedLength);
+          const frame = this.messageBuffer.subarray(0, fixedLength);
+          const length = frame.readUInt32BE(0);
+          if (length <= fixedLength - FIXED_FRAME_HEADER) {
+            messages.push(
+              Buffer.from(
+                frame.subarray(FIXED_FRAME_HEADER, FIXED_FRAME_HEADER + length)
+              )
+            );
+          } else {
+            this.logger.warn(
+              `Dropping fixed-length IPC frame with invalid payload length ${length}`
+            );
+          }
+          this.messageBuffer = this.messageBuffer.subarray(fixedLength);
         }
         break;
     }
