@@ -2082,10 +2082,7 @@ export class HealthMonitor extends EventEmitter {
    * Predict health status for the next hour using simple trend analysis
    */
   private predictHealthStatus():
-    | 'healthy'
-    | 'warning'
-    | 'unhealthy'
-    | 'critical' {
+    'healthy' | 'warning' | 'unhealthy' | 'critical' {
     if (this.healthScoreHistory.length < 10) {
       return 'healthy';
     }

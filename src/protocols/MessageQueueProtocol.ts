@@ -51,11 +51,7 @@ interface MessageQueueConnectionOptions extends SessionOptions {
   sslCa?: string;
   enableSASL?: boolean;
   saslMechanism?:
-    | 'PLAIN'
-    | 'SCRAM-SHA-256'
-    | 'SCRAM-SHA-512'
-    | 'GSSAPI'
-    | 'OAUTHBEARER';
+    'PLAIN' | 'SCRAM-SHA-256' | 'SCRAM-SHA-512' | 'GSSAPI' | 'OAUTHBEARER';
   enableAdmin?: boolean;
   adminPort?: number;
   enableUI?: boolean;

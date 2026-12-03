@@ -25,19 +25,9 @@ interface iDRACConnectionOptions {
   args?: string[];
   sshPassphrase?: string;
   operation?:
-    | 'console'
-    | 'power'
-    | 'lifecycle'
-    | 'diagnostics'
-    | 'racadm'
-    | 'webui';
+    'console' | 'power' | 'lifecycle' | 'diagnostics' | 'racadm' | 'webui';
   powerAction?:
-    | 'on'
-    | 'off'
-    | 'reset'
-    | 'cycle'
-    | 'graceful-shutdown'
-    | 'force-off';
+    'on' | 'off' | 'reset' | 'cycle' | 'graceful-shutdown' | 'force-off';
   consoleType?: 'sol' | 'ssh' | 'telnet' | 'web';
   enableSOL?: boolean;
   solPort?: number;

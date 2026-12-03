@@ -88,14 +88,7 @@ interface QEMUConnectionOptions extends SessionOptions {
       | 'luks'
       | 'nbd';
     interface?:
-      | 'ide'
-      | 'scsi'
-      | 'sd'
-      | 'mtd'
-      | 'floppy'
-      | 'pflash'
-      | 'virtio'
-      | 'none';
+      'ide' | 'scsi' | 'sd' | 'mtd' | 'floppy' | 'pflash' | 'virtio' | 'none';
     media?: 'disk' | 'cdrom';
     index?: number;
     cache?: 'none' | 'writeback' | 'unsafe' | 'directsync' | 'writethrough';

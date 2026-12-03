@@ -724,8 +724,7 @@ export class SessionManager extends EventEmitter {
 
   private sanitizeSessionForPersistence(session: SessionState): SessionState {
     const originalSession = session.metadata?.originalSession as
-      | ConsoleSession
-      | undefined;
+      ConsoleSession | undefined;
     const persistentData = session.persistentData
       ? { ...session.persistentData, env: undefined }
       : undefined;

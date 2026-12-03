@@ -122,12 +122,7 @@ interface SPICEConnectionOptions extends SessionOptions {
   serverCaCertFile?: string;
   serverCertSubject?: string;
   serverImageCompressionType?:
-    | 'auto_glz'
-    | 'auto_lz'
-    | 'quic'
-    | 'glz'
-    | 'lz'
-    | 'off';
+    'auto_glz' | 'auto_lz' | 'quic' | 'glz' | 'lz' | 'off';
   serverJpegWanCompressionType?: 'auto' | 'never' | 'always';
   serverZlibGlzWanCompressionType?: 'auto' | 'never' | 'always';
   serverStreamingVideoMode?: 'filter' | 'all' | 'off';

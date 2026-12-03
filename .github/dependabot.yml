@@ -29,6 +29,13 @@ updates:
       # jest accepts Babel 8.
       - dependency-name: "@babel/*"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 is outside the typescript peer range (<6.1.0) of the installed @typescript-eslint plugin, so
+      # `npm ci` fails with ERESOLVE (#158). Lift this when @typescript-eslint accepts the new major.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10 drops the .eslintrc.json config this repo uses. Lift this together with a move to eslint.config.js.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

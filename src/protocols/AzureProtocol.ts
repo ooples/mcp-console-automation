@@ -701,10 +701,7 @@ export class AzureProtocol extends BaseProtocol {
   getAzureSession(
     sessionId: string
   ):
-    | AzureCloudShellSession
-    | AzureBastionSession
-    | AzureArcSession
-    | undefined {
+    AzureCloudShellSession | AzureBastionSession | AzureArcSession | undefined {
     return this.azureSessions.get(sessionId);
   }
 

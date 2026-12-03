@@ -51,11 +51,7 @@ export interface DotNetOptions {
   enabled: boolean;
   sdkPath?: string;
   defaultFramework?:
-    | 'net6.0'
-    | 'net7.0'
-    | 'net8.0'
-    | 'net9.0'
-    | 'netcoreapp3.1';
+    'net6.0' | 'net7.0' | 'net8.0' | 'net9.0' | 'netcoreapp3.1';
   buildConfiguration?: 'Debug' | 'Release';
   enableHotReload?: boolean;
   environmentVariables?: Record<string, string>;

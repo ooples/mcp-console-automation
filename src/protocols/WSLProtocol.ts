@@ -1160,9 +1160,7 @@ export class WSLProtocol {
             break;
           case 'networkingmode':
             config.networkingMode = cleanValue as
-              | 'mirrored'
-              | 'nat'
-              | 'bridged';
+              'mirrored' | 'nat' | 'bridged';
             break;
           case 'firewall':
             config.firewall = cleanValue.toLowerCase() === 'true';
