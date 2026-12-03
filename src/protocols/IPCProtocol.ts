@@ -10,7 +10,8 @@ import {
   chmod,
 } from 'fs';
 import { promisify } from 'util';
-import { randomBytes, createCipher, createDecipher, createHash } from 'crypto';
+import { randomBytes, createHash } from 'crypto';
+import { asBuffer, decryptFrame, encryptFrame } from './ipc-crypto.js';
 import { gzip, gunzip, deflate, inflate } from 'zlib';
 import * as path from 'path';
 import { spawn, ChildProcess } from 'child_process';
@@ -739,9 +740,10 @@ export class IPCProtocol extends EventEmitter {
    * Handle incoming data
    */
   private async handleIncomingData(
-    data: Buffer,
+    chunk: string | Buffer,
     clientId?: string
   ): Promise<void> {
+    const data = asBuffer(chunk);
     this.messageBuffer = Buffer.concat([this.messageBuffer, data]);
     this.sessionState.statistics.bytesReceived += data.length;
     this.updateLastActivity();
@@ -769,7 +771,8 @@ export class IPCProtocol extends EventEmitter {
     }
   }
 
-  private async handleDockerData(data: Buffer): Promise<void> {
+  private async handleDockerData(chunk: string | Buffer): Promise<void> {
+    const data = asBuffer(chunk);
     // Parse Docker API response
     const response = data.toString('utf8');
 
@@ -785,7 +788,8 @@ export class IPCProtocol extends EventEmitter {
     }
   }
 
-  private async handleDBusMessage(data: Buffer): Promise<void> {
+  private async handleDBusMessage(chunk: string | Buffer): Promise<void> {
+    const data = asBuffer(chunk);
     // Parse D-Bus message format
     // This would require proper D-Bus protocol implementation
     this.handleIncomingData(data);
@@ -998,17 +1002,11 @@ export class IPCProtocol extends EventEmitter {
    * Data encryption and decryption
    */
   private async encryptData(data: Buffer, encryption: any): Promise<Buffer> {
-    const cipher = createCipher(encryption.algorithm, encryption.key);
-    let encrypted = cipher.update(data);
-    encrypted = Buffer.concat([encrypted, cipher.final()]);
-    return encrypted;
+    return encryptFrame(data, encryption);
   }
 
   private async decryptData(data: Buffer, encryption: any): Promise<Buffer> {
-    const decipher = createDecipher(encryption.algorithm, encryption.key);
-    let decrypted = decipher.update(data);
-    decrypted = Buffer.concat([decrypted, decipher.final()]);
-    return decrypted;
+    return decryptFrame(data, encryption);
   }
 
   /**

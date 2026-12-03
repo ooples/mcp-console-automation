@@ -33,6 +33,10 @@ updates:
       # `npm ci` fails with ERESOLVE (#158). Lift this when @typescript-eslint accepts the new major.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # p-queue 10 requires Node 22 (engines >=22), and this package supports and tests Node 20. Lift this when
+      # Node 20 support is dropped; p-queue 10 also replaces .on() with addEventListener and drops throwOnTimeout.
+      - dependency-name: "p-queue"
+        update-types: ["version-update:semver-major"]
       # ESLint 10 drops the .eslintrc.json config this repo uses. Lift this together with a move to eslint.config.js.
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]

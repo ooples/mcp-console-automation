@@ -144,8 +144,11 @@ export class WorkerPool extends EventEmitter {
     });
 
     // Handle worker errors
-    worker.on('error', (error) => {
-      this.handleWorkerError(workerId, error);
+    worker.on('error', (error: unknown) => {
+      this.handleWorkerError(
+        workerId,
+        error instanceof Error ? error : new Error(String(error))
+      );
     });
 
     // Handle worker exit
