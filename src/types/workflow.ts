@@ -757,12 +757,7 @@ export interface ExternalIntegration {
   id: string;
   name: string;
   type:
-    | 'api'
-    | 'database'
-    | 'queue'
-    | 'storage'
-    | 'monitoring'
-    | 'notification';
+    'api' | 'database' | 'queue' | 'storage' | 'monitoring' | 'notification';
   config: IntegrationConfig;
   authentication: AuthConfig;
   healthCheck?: HealthCheckConfig;

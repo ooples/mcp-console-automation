@@ -34,13 +34,7 @@ interface ILOConnectionOptions {
     | 'network'
     | 'webui';
   powerAction?:
-    | 'on'
-    | 'off'
-    | 'reset'
-    | 'cold-boot'
-    | 'warm-boot'
-    | 'nmi'
-    | 'power-cycle';
+    'on' | 'off' | 'reset' | 'cold-boot' | 'warm-boot' | 'nmi' | 'power-cycle';
   consoleType?: 'ilo' | 'ssh' | 'telnet' | 'web';
   enableVSP?: boolean; // Virtual Serial Port
   vspPort?: number;

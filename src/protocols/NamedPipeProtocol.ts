@@ -64,13 +64,7 @@ interface NamedPipeConnectionOptions extends SessionOptions {
   logLevel?: 'debug' | 'info' | 'warning' | 'error';
   platform?: 'windows' | 'linux' | 'unix' | 'auto';
   operation?:
-    | 'server'
-    | 'client'
-    | 'connect'
-    | 'listen'
-    | 'send'
-    | 'receive'
-    | 'monitor';
+    'server' | 'client' | 'connect' | 'listen' | 'send' | 'receive' | 'monitor';
   protocol?: 'simple' | 'json' | 'binary' | 'custom';
   messageDelimiter?: string;
   encoding?: 'utf8' | 'ascii' | 'base64' | 'hex' | 'binary';

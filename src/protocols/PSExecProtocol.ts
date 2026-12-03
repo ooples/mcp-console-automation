@@ -32,12 +32,7 @@ interface PSExecConnectionOptions extends SessionOptions {
   workingDirectory?: string;
   remoteDirectory?: string;
   priority?:
-    | 'low'
-    | 'belownormal'
-    | 'normal'
-    | 'abovenormal'
-    | 'high'
-    | 'realtime';
+    'low' | 'belownormal' | 'normal' | 'abovenormal' | 'high' | 'realtime';
   affinity?: number;
   timeout?: number;
   waitForExit?: boolean;

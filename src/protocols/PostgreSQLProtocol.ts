@@ -23,12 +23,7 @@ interface PostgreSQLConnectionOptions extends SessionOptions {
   dbname?: string;
   ssl?: boolean;
   sslmode?:
-    | 'disable'
-    | 'allow'
-    | 'prefer'
-    | 'require'
-    | 'verify-ca'
-    | 'verify-full';
+    'disable' | 'allow' | 'prefer' | 'require' | 'verify-ca' | 'verify-full';
   connectTimeout?: number;
 }
 

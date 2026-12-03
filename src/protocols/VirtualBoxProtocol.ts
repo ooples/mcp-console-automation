@@ -81,13 +81,7 @@ interface VirtualBoxConnectionOptions extends SessionOptions {
   // Audio Configuration
   audioController?: 'none' | 'ac97' | 'hda' | 'sb16';
   audioDriver?:
-    | 'none'
-    | 'pulse'
-    | 'alsa'
-    | 'oss'
-    | 'coreaudio'
-    | 'directsound'
-    | 'was';
+    'none' | 'pulse' | 'alsa' | 'oss' | 'coreaudio' | 'directsound' | 'was';
 
   // USB Configuration
   enableUsb?: boolean;
@@ -150,12 +144,7 @@ interface VirtualBoxConnectionOptions extends SessionOptions {
   enableLargePages?: boolean;
   enablePageFusion?: boolean;
   paravirtProvider?:
-    | 'none'
-    | 'default'
-    | 'legacy'
-    | 'minimal'
-    | 'hyperv'
-    | 'kvm';
+    'none' | 'default' | 'legacy' | 'minimal' | 'hyperv' | 'kvm';
 
   // Remote Display
   enableVnc?: boolean;

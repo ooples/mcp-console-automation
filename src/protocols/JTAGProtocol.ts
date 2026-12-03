@@ -33,13 +33,7 @@ interface JTAGConnectionOptions extends SessionOptions {
   resetType?: 'system' | 'core' | 'adaptive' | 'hard' | 'soft' | 'none';
   endian?: 'little' | 'big';
   operation?:
-    | 'debug'
-    | 'program'
-    | 'erase'
-    | 'test'
-    | 'boundary-scan'
-    | 'telnet'
-    | 'gdb';
+    'debug' | 'program' | 'erase' | 'test' | 'boundary-scan' | 'telnet' | 'gdb';
   configFile?: string;
   scriptFile?: string;
   enableGDB?: boolean;
@@ -50,13 +44,7 @@ interface JTAGConnectionOptions extends SessionOptions {
   tclPort?: number;
   enableLog?: boolean;
   logLevel?:
-    | 'error'
-    | 'warning'
-    | 'info'
-    | 'debug'
-    | 'debug_1'
-    | 'debug_2'
-    | 'debug_3';
+    'error' | 'warning' | 'info' | 'debug' | 'debug_1' | 'debug_2' | 'debug_3';
   logFile?: string;
   workArea?: number;
   flashBank?: {

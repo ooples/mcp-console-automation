@@ -106,20 +106,9 @@ export type ConsoleType =
 
 // Console Type Categories
 export type LocalConsoleType =
-  | 'cmd'
-  | 'powershell'
-  | 'pwsh'
-  | 'bash'
-  | 'zsh'
-  | 'sh'
-  | 'auto';
+  'cmd' | 'powershell' | 'pwsh' | 'bash' | 'zsh' | 'sh' | 'auto';
 export type RemoteConsoleType =
-  | 'ssh'
-  | 'sftp'
-  | 'scp'
-  | 'telnet'
-  | 'winrm'
-  | 'psremoting';
+  'ssh' | 'sftp' | 'scp' | 'telnet' | 'winrm' | 'psremoting';
 export type CloudConsoleType =
   | 'azure-shell'
   | 'azure-bastion'
@@ -140,63 +129,25 @@ export type ContainerConsoleType =
   | 'containerd';
 export type VirtualizationConsoleType = 'wsl' | 'wsl2';
 export type HardwareConsoleType =
-  | 'serial'
-  | 'com'
-  | 'uart'
-  | 'ipmi'
-  | 'bmc'
-  | 'idrac';
+  'serial' | 'com' | 'uart' | 'ipmi' | 'bmc' | 'idrac';
 export type RemoteDesktopType = 'rdp' | 'mstsc' | 'vnc';
 export type NetworkConsoleType = 'websocket-term' | 'xterm-ws' | 'web-terminal';
 export type WindowsRemoteType = 'winrm' | 'psremoting';
 export type IPCConsoleType = 'named-pipe' | 'unix-socket' | 'ipc';
 export type AutomationConsoleType =
-  | 'ansible'
-  | 'ansible-ssh'
-  | 'ansible-winrm'
-  | 'ansible-local';
+  'ansible' | 'ansible-ssh' | 'ansible-winrm' | 'ansible-local';
 export type DatabaseConsoleType =
-  | 'mysql'
-  | 'postgresql'
-  | 'mongodb'
-  | 'cassandra'
-  | 'redis'
-  | 'sqlite';
+  'mysql' | 'postgresql' | 'mongodb' | 'cassandra' | 'redis' | 'sqlite';
 export type ApplicationConsoleType =
-  | 'node'
-  | 'python'
-  | 'java'
-  | 'dotnet'
-  | 'golang'
-  | 'php'
-  | 'ruby'
-  | 'rust';
+  'node' | 'python' | 'java' | 'dotnet' | 'golang' | 'php' | 'ruby' | 'rust';
 export type VirtualizationProtocolType =
-  | 'hyperv'
-  | 'vmware'
-  | 'virtualbox'
-  | 'qemu'
-  | 'xen';
+  'hyperv' | 'vmware' | 'virtualbox' | 'qemu' | 'xen';
 export type AutomationToolType =
-  | 'chef'
-  | 'puppet'
-  | 'saltstack'
-  | 'terraform'
-  | 'vagrant';
+  'chef' | 'puppet' | 'saltstack' | 'terraform' | 'vagrant';
 export type TerminalProtocolType =
-  | 'gotty'
-  | 'wetty'
-  | 'ttyd'
-  | 'guacamole'
-  | 'spice'
-  | 'x11vnc';
+  'gotty' | 'wetty' | 'ttyd' | 'guacamole' | 'spice' | 'x11vnc';
 export type SystemProtocolType =
-  | 'dbus'
-  | 'wmi'
-  | 'messagequeue'
-  | 'jtag'
-  | 'psexec'
-  | 'powershelldirect';
+  'dbus' | 'wmi' | 'messagequeue' | 'jtag' | 'psexec' | 'powershelldirect';
 
 export interface ConsoleSession {
   id: string;
@@ -611,10 +562,7 @@ export interface RDPConnectionOptions {
   // File system and clipboard
   enableClipboard?: boolean;
   clipboardDirection?:
-    | 'disabled'
-    | 'client-to-server'
-    | 'server-to-client'
-    | 'bidirectional';
+    'disabled' | 'client-to-server' | 'server-to-client' | 'bidirectional';
   enableFileTransfer?: boolean;
   enableDriveRedirection?: boolean;
   redirectedDrives?: string[];
@@ -945,11 +893,7 @@ export interface VNCSession {
 
   // Session state
   status:
-    | 'connecting'
-    | 'authenticating'
-    | 'connected'
-    | 'disconnected'
-    | 'error';
+    'connecting' | 'authenticating' | 'connected' | 'disconnected' | 'error';
   connectionTime?: Date;
   lastActivity?: Date;
 
@@ -2121,10 +2065,7 @@ export interface NotificationConfig {
 
 export interface NotificationTrigger {
   event:
-    | 'sla_breach'
-    | 'error_threshold'
-    | 'anomaly_detected'
-    | 'session_failure';
+    'sla_breach' | 'error_threshold' | 'anomaly_detected' | 'session_failure';
   condition?: string;
   severity: 'low' | 'medium' | 'high' | 'critical';
 }
@@ -3078,19 +3019,9 @@ export interface WinRMConnectionOptions {
   password?: string;
   domain?: string; // Windows domain
   authType?:
-    | 'basic'
-    | 'negotiate'
-    | 'ntlm'
-    | 'kerberos'
-    | 'credssp'
-    | 'certificate';
+    'basic' | 'negotiate' | 'ntlm' | 'kerberos' | 'credssp' | 'certificate';
   authMethod?:
-    | 'basic'
-    | 'negotiate'
-    | 'ntlm'
-    | 'kerberos'
-    | 'credssp'
-    | 'certificate';
+    'basic' | 'negotiate' | 'ntlm' | 'kerberos' | 'credssp' | 'certificate';
 
   // Certificate authentication
   certificatePath?: string;
@@ -3585,12 +3516,7 @@ export interface WinRMSessionState {
     | 'error';
   isConnected: boolean; // Added for consistency with other session states
   authenticationType?:
-    | 'basic'
-    | 'negotiate'
-    | 'ntlm'
-    | 'kerberos'
-    | 'credssp'
-    | 'certificate';
+    'basic' | 'negotiate' | 'ntlm' | 'kerberos' | 'credssp' | 'certificate';
   protocolVersion?: string;
   serverInfo?: {
     productVersion?: string;
@@ -3817,12 +3743,7 @@ export interface WinRMCommand {
   workingDirectory?: string;
   environment?: Record<string, string>;
   status:
-    | 'queued'
-    | 'running'
-    | 'completed'
-    | 'failed'
-    | 'terminated'
-    | 'timeout';
+    'queued' | 'running' | 'completed' | 'failed' | 'terminated' | 'timeout';
   startTime?: Date;
   endTime?: Date;
   exitCode?: number;
@@ -4273,11 +4194,7 @@ export interface AWSSTSAssumedRole {
 
 export interface AWSSSMTarget {
   type:
-    | 'instance'
-    | 'managed-instance'
-    | 'fargate-task'
-    | 'tag'
-    | 'resource-group';
+    'instance' | 'managed-instance' | 'fargate-task' | 'tag' | 'resource-group';
   id: string;
   name?: string;
   platformType?: 'Windows' | 'Linux' | 'MacOS';
@@ -4625,12 +4542,7 @@ export interface SFTPSyncOptions extends SFTPTransferOptions {
   ignoreHiddenFiles?: boolean;
   syncMode: 'timestamp' | 'checksum' | 'size' | 'hybrid';
   conflictResolution:
-    | 'newer'
-    | 'larger'
-    | 'local'
-    | 'remote'
-    | 'prompt'
-    | 'skip';
+    'newer' | 'larger' | 'local' | 'remote' | 'prompt' | 'skip';
   dryRun?: boolean;
 }
 
@@ -4686,8 +4598,10 @@ export interface SFTPConnectionState {
   };
 }
 
-export interface SCPTransferOptions
-  extends Omit<SFTPTransferOptions, 'compression'> {
+export interface SCPTransferOptions extends Omit<
+  SFTPTransferOptions,
+  'compression'
+> {
   scpMode: 'source' | 'sink';
   preserveAttributes?: boolean;
   quiet?: boolean;
@@ -4728,13 +4642,7 @@ export interface WebSocketTerminalConnectionOptions {
 
   // Terminal emulation
   terminalType?:
-    | 'xterm'
-    | 'vt100'
-    | 'vt220'
-    | 'ansi'
-    | 'linux'
-    | 'screen'
-    | 'tmux';
+    'xterm' | 'vt100' | 'vt220' | 'ansi' | 'linux' | 'screen' | 'tmux';
   terminalMode?: 'raw' | 'cooked' | 'cbreak';
   encoding?: 'utf8' | 'ascii' | 'binary' | 'base64';
 
@@ -4902,11 +4810,7 @@ export interface WebSocketTerminalConnectionOptions {
 
 export interface WebSocketTerminalSessionState {
   connectionState:
-    | 'disconnected'
-    | 'connecting'
-    | 'connected'
-    | 'reconnecting'
-    | 'failed';
+    'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
   sessionId: string;
   webSocketUrl: string;
   protocol?: string;
@@ -4983,12 +4887,7 @@ export interface WebSocketFileTransfer {
   progress: number; // 0-100
   speed: number; // bytes per second
   status:
-    | 'queued'
-    | 'transferring'
-    | 'completed'
-    | 'failed'
-    | 'cancelled'
-    | 'paused';
+    'queued' | 'transferring' | 'completed' | 'failed' | 'cancelled' | 'paused';
   protocol: 'xmodem' | 'ymodem' | 'zmodem' | 'kermit' | 'http';
   startTime: Date;
   endTime?: Date;
