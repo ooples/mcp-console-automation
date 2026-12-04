@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.0.0](https://github.com/ooples/mcp-console-automation/compare/v1.1.5...v2.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ssh:** password and persistent SSH sessions now refuse a host whose key differs from known_hosts. Remove the stale entry (ssh-keygen -R <host>), or pass strictHostKeyChecking: false for a host that is known to rotate keys.
+* **deps:** Installation now requires Node.js 20 or newer.
+
+### Bug Fixes
+
+* **ipc:** carry the payload length in fixed-length frames and reject oversize ones ([237975e](https://github.com/ooples/mcp-console-automation/commit/237975ed2e491da434cc005545cb02bacb12c8cd))
+* **ipc:** replace the createcipher calls node 22 removed, and narrow socket chunks ([628c09f](https://github.com/ooples/mcp-console-automation/commit/628c09f3beea83b6bcf6e81e415e4ed314fc3317))
+* **ipc:** replace the createcipher calls node 22 removed, and narrow socket chunks ([49d7b2f](https://github.com/ooples/mcp-console-automation/commit/49d7b2f8064a66fa0803ba4296069300a15202c4))
+* **ssh:** run one-shot commands as written and report their real exit code ([#139](https://github.com/ooples/mcp-console-automation/issues/139)) ([f4834bd](https://github.com/ooples/mcp-console-automation/commit/f4834bd9c1398d8cefcec10325ae829b7e4a0cee))
+* **ssh:** verify host keys on every SSH path, accept new hosts by default ([#140](https://github.com/ooples/mcp-console-automation/issues/140)) ([f1834c8](https://github.com/ooples/mcp-console-automation/commit/f1834c8a0f414fa55d544bd0056dccfef7c22036))
+
+
+### Reverts
+
+* npm-dependencies group with 38 updates ([#149](https://github.com/ooples/mcp-console-automation/issues/149)) ([#155](https://github.com/ooples/mcp-console-automation/issues/155)) ([ea5f94c](https://github.com/ooples/mcp-console-automation/commit/ea5f94c473f382ef51eca6705c5c73a7ed6ef871))
+
+
+### Build System
+
+* **deps:** update audited dependencies and require node 20 ([#141](https://github.com/ooples/mcp-console-automation/issues/141)) ([fd43dbb](https://github.com/ooples/mcp-console-automation/commit/fd43dbbf829901f486fee0292a75d03b93d995e4))
+
 ## [1.1.5](https://github.com/ooples/mcp-console-automation/compare/v1.1.4...v1.1.5) (2026-09-08)
 
 
