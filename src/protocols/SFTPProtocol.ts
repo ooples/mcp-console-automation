@@ -1,6 +1,10 @@
 import { EventEmitter } from 'events';
 import { Client as SSHClient } from 'ssh2';
-import SFTPClient from 'ssh2-sftp-client';
+import SFTPClient, {
+  type FileInfo,
+  type GetOptions,
+  type PutOptions,
+} from 'ssh2-sftp-client';
 import { promises as fs, createReadStream, createWriteStream, Stats } from 'fs';
 import { join, dirname, basename, resolve } from 'path';
 import { pipeline } from 'stream/promises';
@@ -850,7 +854,7 @@ export class SFTPProtocol extends EventEmitter {
 
   private convertTransferOptions(
     options: Partial<SFTPTransferOptions>
-  ): SFTPClient.TransferOptions {
+  ): GetOptions & PutOptions {
     return {
       writeStreamOptions: {
         flags: options.overwrite ? 'w' : 'a', // ssh2-sftp-client only supports 'w' or 'a'
@@ -886,9 +890,7 @@ export class SFTPProtocol extends EventEmitter {
 
         const items = await this.sftpClient.list(
           path,
-          detailed
-            ? undefined
-            : (item: SFTPClient.FileInfo) => item.type !== 'd'
+          detailed ? undefined : (item: FileInfo) => item.type !== 'd'
         );
 
         const listing: SFTPDirectoryListing = {

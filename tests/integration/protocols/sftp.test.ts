@@ -102,6 +102,84 @@ jest.mock('ssh2', () => ({
   }
 }), { virtual: true });
 
+// ssh2-sftp-client 13 is ESM-only, which this CommonJS Jest setup cannot
+// load, so the client SFTPProtocol drives is mocked directly, serving the same
+// listing and file attributes as the ssh2 mock above.
+jest.mock('ssh2-sftp-client', () => {
+  const now = () => Date.now();
+  const file = (name: string, size: number) => ({
+    type: '-',
+    name,
+    size,
+    modifyTime: now(),
+    accessTime: now(),
+    rights: { user: 'rw', group: 'r', other: 'r' },
+    owner: 1000,
+    group: 1000,
+    longname: name,
+  });
+  const ok = <T>(value: T) => new Promise<T>((done) => setTimeout(() => done(value), 10));
+  return {
+    __esModule: true,
+    default: class MockSftpClient {
+      connect() {
+        return ok({});
+      }
+      end() {
+        return ok(true);
+      }
+      list(_path: string, filter?: (item: ReturnType<typeof file>) => boolean) {
+        const items = [file('file1.txt', 1024), file('file2.txt', 2048)];
+        return ok(filter ? items.filter(filter) : items);
+      }
+      stat() {
+        return ok({
+          mode: 33188,
+          uid: 1000,
+          gid: 1000,
+          size: 1024,
+          accessTime: now(),
+          modifyTime: now(),
+          isDirectory: false,
+          isFile: true,
+          isBlockDevice: false,
+          isCharacterDevice: false,
+          isSymbolicLink: false,
+          isFIFO: false,
+          isSocket: false,
+        });
+      }
+      exists() {
+        return ok('-');
+      }
+      get(_remote: string, local?: string) {
+        return ok(local ?? Buffer.from(''));
+      }
+      put(_input: unknown, remote: string) {
+        return ok(`Uploaded data stream to ${remote}`);
+      }
+      mkdir(path: string) {
+        return ok(`${path} directory created`);
+      }
+      rmdir(path: string) {
+        return ok(`Successfully removed directory ${path}`);
+      }
+      delete(path: string) {
+        return ok(`Successfully deleted ${path}`);
+      }
+      rename(from: string, to: string) {
+        return ok(`Successfully renamed ${from} to ${to}`);
+      }
+      chmod(path: string) {
+        return ok(`Successfully change permissions on ${path}`);
+      }
+      realPath(path: string) {
+        return ok(path);
+      }
+    },
+  };
+});
+
 // Skip these tests if SKIP_HARDWARE_TESTS is set (CI environment)
 const describeIfHardware = process.env.SKIP_HARDWARE_TESTS ? describe.skip : describe;
 
