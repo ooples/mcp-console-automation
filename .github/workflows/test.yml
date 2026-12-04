@@ -314,14 +314,14 @@ jobs:
       shell: bash
       run: |
         # Test basic shell functionality
-        npm test -- --testPathPattern="tests/.*shell.*\.test\.ts$" || echo "No shell-specific tests found"
+        npm test -- --testPathPatterns="tests/.*shell.*\.test\.ts$" || echo "No shell-specific tests found"
     
     - name: Test cross-platform functionality (PowerShell)
       if: matrix.shell == 'pwsh'
       shell: pwsh
       run: |
         # Test PowerShell functionality
-        npm test -- --testPathPattern="tests/.*powershell.*\.test\.ts$" || Write-Host "No PowerShell-specific tests found"
+        npm test -- --testPathPatterns="tests/.*powershell.*\.test\.ts$" || Write-Host "No PowerShell-specific tests found"
 
   release-tests:
     name: Release Tests
@@ -353,7 +353,7 @@ jobs:
         node dist/index.js --help || echo "CLI help test"
         
         # Run basic smoke tests
-        npm test -- --testPathPattern="tests/smoke.*\.test\.ts$" || echo "No smoke tests found"
+        npm test -- --testPathPatterns="tests/smoke.*\.test\.ts$" || echo "No smoke tests found"
     
     - name: Package for distribution
       run: |
@@ -384,7 +384,7 @@ jobs:
     
     - name: Run performance benchmarks
       run: |
-        npm test -- --testPathPattern="test/stress/.*\.test\.ts$" --testTimeout=300000 --verbose
+        npm test -- --testPathPatterns="test/stress/.*\.test\.ts$" --testTimeout=300000 --verbose
       env:
         NODE_OPTIONS: "--max_old_space_size=8192"
     
