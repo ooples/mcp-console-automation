@@ -1,6 +1,6 @@
 import { createSocket, Socket } from 'dgram';
 import { v4 as uuidv4 } from 'uuid';
-import { createHash, randomBytes, createCipher, createDecipher } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { ChildProcess, spawn } from 'child_process';
 import { BaseProtocol } from '../core/BaseProtocol.js';
 import {
